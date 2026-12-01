@@ -5,10 +5,11 @@
 // Measured values
 #define L1 6.824
 #define L2 6.701
-#define L3 18.45
+#define L3 18.40
 #define Y -5.1
 #define TOLERANCE 0.5
-#define ARM_D 14.67//Real distance between arm's base and chessboard's starting square
+#define ARM_D 14.7//Real distance between arm's base and chessboard's starting square
+#define HS 0.5//Length of the half square
 // End measured values
 
 //Stockfish move as a global
@@ -383,6 +384,15 @@ void SetPosition(InvKin &invkin) {
   SetAngle(servoD, invkin.GetTheta3(), SERVO_D);
 }
 
+void SetPositionDF(InvKin &invkin) {
+  SetAngle(servoD, invkin.GetTheta3(), SERVO_D);
+  SetAngle(servoA, invkin.GetOmega(), SERVO_A);
+  SetAngle(servoB1, invkin.GetTheta1(), SERVO_B1);
+  SetAngleSup(servoB2, invkin.GetTheta1(), SERVO_B2);
+  SetAngle(servoC, invkin.GetTheta2(), SERVO_C);
+  
+}
+
 void GoTo(InvKin &invkin, double x , double z, double y){
 
   double bestPhi = invkin.FindBestPhi(x, y);//x=15...x=32,y=0->x=14...32,y=-3
@@ -390,6 +400,20 @@ void GoTo(InvKin &invkin, double x , double z, double y){
 
     if (bestPhi != -1 && omega!= -1) {
       SetPosition(invkin);
+      delay(1000);
+    } else {
+      Serial.println("Skipping movement for this position.");
+    }
+
+}
+
+void GoToDF(InvKin &invkin, double x , double z, double y){
+
+  double bestPhi = invkin.FindBestPhi(x, y);//x=15...x=32,y=0->x=14...32,y=-3
+  double omega = invkin.FindOmega(z, x);//z=9.1875...z=-12.25
+
+    if (bestPhi != -1 && omega!= -1) {
+      SetPositionDF(invkin);
       delay(1000);
     } else {
       Serial.println("Skipping movement for this position.");
@@ -449,14 +473,14 @@ void ExecuteMove(const Point &point1, const Point &point2){
   GripOpen();
   delay(500);
   //Go to first point and grab
-  GoTo(invkin,point1.yc+FindHypotenuse(point1.xc),point1.xc,Y);//xc->z,yc->x
+  GoTo(invkin,point1.yc+FindHypotenuse(point1.xc)-HS,point1.xc,Y-0.5);//xc->z,yc->x
   GripClose();
   delay(500);
   if(Raise()){
     //Go to second point and release
   //Drop it nicely
-  GoTo(invkin,point2.yc+FindHypotenuse(point2.xc),point2.xc,Y+6);
-  GoTo(invkin,point2.yc+FindHypotenuse(point2.xc),point2.xc,Y+2);
+  GoTo(invkin,point2.yc+FindHypotenuse(point2.xc)-HS,point2.xc,Y+5.5);
+  GoToDF(invkin,point2.yc+FindHypotenuse(point2.xc)-HS,point2.xc,Y+1.5);
   }
   GripOpen();
   delay(500);
